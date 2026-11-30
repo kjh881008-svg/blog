@@ -334,7 +334,7 @@ function renderSampleBadges() {
   const head = $('#sampleHead');
   if (head) {
     head.hidden = !on;
-    if (on) head.textContent = `예시 · ${project.name || SAMPLE_NAME}`;
+    if (on) head.textContent = `예시 · ${project.name || SAMPLE_NAME} · 확정 정본이 아닌 샘플 구도`;
   }
   document.title = on
     ? `[예시] ${project.name || SAMPLE_NAME} — 2089 Storyboard Studio`
