@@ -811,8 +811,28 @@ function bindToggles() {
   });
 }
 
-function bindMain() {
-  $$('.viewtabs [data-view]').forEach((b) => b.addEventListener('click', () => setTab(b.dataset.view)));
+function newProject() {
+  if (!confirm('새 프로젝트를 시작할까요? 현재 작업은 이 브라우저 저장에서 지워집니다.\n(먼저 JSON으로 내보내 두는 것을 권합니다.)')) return;
+  project = {
+    version: 1,
+    name: '새 프로젝트',
+    brand: 'THERE IS NO. 2089',
+    createdAt: new Date().toISOString(),
+    cuts: [],
+    state: defaultState(),
+  };
+  selectedCutId = null;
+  lastLoadedJSON = JSON.stringify(project.state);
+  stage.state = project.state;
+  stage.selectedId = null;
+  stage.setState(project.state);
+  $('#projectName').value = project.name;
+  renderAll();
+  saveProject();
+  toast('새 프로젝트를 시작했습니다');
+}
+
+function bindMain() {  $$('.viewtabs [data-view]').forEach((b) => b.addEventListener('click', () => setTab(b.dataset.view)));
   $$('#mobileNav [data-tab]').forEach((b) => b.addEventListener('click', () => setTab(b.dataset.tab)));
   $$('[data-add]').forEach((b) => b.addEventListener('click', () => stage.addObject(b.dataset.add)));
   $('#btnSaveCut').addEventListener('click', () => saveCurrentView(selectedCutId));
@@ -836,6 +856,9 @@ function bindMain() {
   $('#btnDoPrint').addEventListener('click', () => window.print());
   $('#btnExport').addEventListener('click', exportJson);
   $('#btnImport').addEventListener('click', () => $('#fileInput').click());
+  if ($('#mExport')) $('#mExport').addEventListener('click', exportJson);
+  if ($('#mImport')) $('#mImport').addEventListener('click', () => $('#fileInput').click());
+  if ($('#mNew')) $('#mNew').addEventListener('click', newProject);
   $('#fileInput').addEventListener('change', (e) => {
     const f = e.target.files && e.target.files[0];
     if (f) importJson(f);
@@ -845,26 +868,7 @@ function bindMain() {
     copyText($('#promptBody').textContent || '');
     toast('프롬프트를 복사했습니다');
   });
-  $('#btnNew').addEventListener('click', () => {
-    if (!confirm('새 프로젝트를 시작할까요? 현재 작업은 이 브라우저 저장에서 지워집니다.\n(먼저 JSON으로 내보내 두는 것을 권합니다.)')) return;
-    project = {
-      version: 1,
-      name: '새 프로젝트',
-      brand: 'THERE IS NO. 2089',
-      createdAt: new Date().toISOString(),
-      cuts: [],
-      state: defaultState(),
-    };
-    selectedCutId = null;
-    lastLoadedJSON = JSON.stringify(project.state);
-    stage.state = project.state;
-    stage.selectedId = null;
-    stage.setState(project.state);
-    $('#projectName').value = project.name;
-    renderAll();
-    saveProject();
-    toast('새 프로젝트를 시작했습니다');
-  });
+  $('#btnNew').addEventListener('click', newProject);
   $('#projectName').addEventListener('input', (e) => {
     project.name = e.target.value;
     scheduleSave();
