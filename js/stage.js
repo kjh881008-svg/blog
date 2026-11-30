@@ -86,7 +86,7 @@ export class Stage {
     // ground
     this.ground = new THREE.Mesh(
       new THREE.PlaneGeometry(160, 160),
-      new THREE.MeshStandardMaterial({ color: 0x08080a, roughness: 0.42, metalness: 0.35 })
+      new THREE.MeshStandardMaterial({ color: 0x08080a, roughness: 0.62, metalness: 0.22 })
     );
     this.ground.rotation.x = -Math.PI / 2;
     this.ground.receiveShadow = true;
@@ -177,7 +177,7 @@ export class Stage {
     const s = this.state;
     const bg = new THREE.Color(s.bg || '#000000');
     this.scene.background = bg;
-    const gcol = bg.clone().multiplyScalar(1.0).offsetHSL(0, 0, 0.035);
+    const gcol = bg.clone().multiplyScalar(1.0).offsetHSL(0, 0, 0.018);
     this.ground.material.color.copy(gcol);
     this.scene.environmentIntensity = s.bg && s.bg.toLowerCase() === '#000000' ? 0.55 : 0.95;
     this.grid.visible = !!s.showGrid;

@@ -908,7 +908,7 @@ async function seedExampleThumbs() {
   let n = 0;
   for (const cut of project.cuts) {
     if (!cut.state) continue;
-    if (performance.now() - t0 > 8000) break;
+    if (performance.now() - t0 > 20000) break;
     n += 1;
     $('#bootTxt').textContent = `예시 컷 준비 중 ${n} / ${total}`;
     $('#bootBar').style.width = `${Math.round((n / total) * 100)}%`;
