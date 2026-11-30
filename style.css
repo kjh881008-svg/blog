@@ -655,8 +655,12 @@ input[type="range"]::-moz-range-thumb { width: 12px; height: 12px; border: 2px s
   body > *:not(#printSheet) { display: none !important; }
   #printSheet { display: block !important; }
   .ps-page { max-width: none; padding: 0; border-radius: 0; }
-  .ps-page td { font-size: 8.2px; padding: 4px; }
-  .ps-page th { font-size: 7.4px; }
+  .ps-page td { font-size: 8.2px; padding: 3px 4px; }
+  .ps-page th { font-size: 7.4px; padding: 4px; }
+  .ps-page .c-img img { max-height: 76px; }
+  .ps-page .c-img .ph { height: 76px; }
+  .ps-page .c-desc .t { font-size: 8.8px; }
+  .ps-foot { margin-top: 4px; padding-top: 4px; }
   .ps-page tr { break-inside: avoid; }
   .ps-page table { break-inside: auto; }
 }
