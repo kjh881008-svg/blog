@@ -101,6 +101,7 @@ export function exampleCuts() {
     {
       id: 'c1',
       label: 'C1',
+      sample: true,
       title: '제품 히어로 — 스톤 받침대, 링 점등',
       seconds: 5.0,
       dialogue: 'SFX: 금속 링 마찰, 낮은 동굴 앰비언트 / VO 없음',
@@ -118,6 +119,7 @@ export function exampleCuts() {
     {
       id: 'c2',
       label: 'C2',
+      sample: true,
       title: '워킹 인 — 완전 암전에서 진입',
       seconds: 4.5,
       dialogue: 'SFX: 발뒤꿈치 스텝 3회, 저역 드론',
@@ -135,6 +137,7 @@ export function exampleCuts() {
     {
       id: 'c3',
       label: 'C3',
+      sample: true,
       title: '거울 앞 — 턱을 드는 순간',
       seconds: 4.0,
       dialogue: 'SFX: 옷자락, 짧은 숨 / 대사 없음',
@@ -153,6 +156,7 @@ export function exampleCuts() {
     {
       id: 'c4',
       label: 'C4',
+      sample: true,
       title: '제품 인서트 — 손끝에서 슬릿 회전',
       seconds: 3.0,
       dialogue: 'SFX: 슬릿 딸깍 1회',
@@ -169,6 +173,7 @@ export function exampleCuts() {
     {
       id: 'c5',
       label: 'C5',
+      sample: true,
       title: '입 근처 — 앰버 LED가 입술을 훑음',
       seconds: 5.0,
       dialogue: 'SFX: 숨 1회 / VO: "ONE DEVICE."',
@@ -185,6 +190,7 @@ export function exampleCuts() {
     {
       id: 'c6',
       label: 'C6',
+      sample: true,
       title: '매크로 — 슬릿이 딥 바이올렛으로 스위치',
       seconds: 5.5,
       dialogue: 'VO: "ALL SHADES." / SFX: 딥 베이스 히트',
@@ -206,6 +212,7 @@ export function defaultProject() {
     version: 1,
     name: 'SWITCH LIP — 27s',
     brand: 'THERE IS NO. 2089',
+    sample: true, // built-in demo project — badged as '예시' so it never reads as the locked C1~C8 board
     createdAt: new Date().toISOString(),
     cuts: exampleCuts(),
     state: defaultState(),

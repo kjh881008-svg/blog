@@ -31,7 +31,9 @@
 - `이 구도 저장` → WebGL 캔버스를 1080×1920(또는 1920×1080) PNG로 캡처해 썸네일 등록, 개별 PNG 다운로드
 - 컷을 고르면 그 구도의 카메라·세트가 스테이지로 복원
 - 인쇄 / PDF: A4 가로 콘티 표(프레임 · 샷 스펙 · 장면 · 대사 · TC)
-- 초기 예시: `SWITCH LIP` 27초 6컷(C1~C6) 자동 생성
+- AI 프롬프트 **10항목 표준**: 피사체 점유율 · 화면 내 위치 · 렌즈 · 카메라 거리/높이 · 방위/롤 · 방향/시선 · 키라이트 · 공간 관계 · 여백/크롭 · 구도 고정 — 모두 3D 씬 좌표와 카메라에서 자동 계산
+- 프롬프트 맨 끝에 고정 삽입되는 3D 레퍼런스 문장(`Use the supplied 3D reference as a strict composition guide…`)
+- 초기 예시: `SWITCH LIP` 27초 6컷(C1~C6) 자동 생성 — 헤더·컷 목록·인쇄 표에 **예시** 배지 표시(이름을 바꾸면 내 프로젝트로 전환)
 - 새 프로젝트 / JSON 내보내기·불러오기 / localStorage 자동 저장
 
 **모바일**
@@ -51,7 +53,7 @@ style.css
 js/main.js      UI 배선, 컷 관리, 캡처, 인쇄, 저장
 js/stage.js     Three.js 무대 (카메라·조명·오브젝트·가이드·캡처)
 js/plan.js      평면도 캔버스
-js/prompt.js    영문 AI 프롬프트 생성
+js/prompt.js    영문 AI 프롬프트 생성(10항목 표준 + 고정 문장)
 js/data.js      프리셋·예시 데이터·상태 모델
 vendor/         three.module.js + three.core.js (r180, MIT)
 ```

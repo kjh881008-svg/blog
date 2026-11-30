@@ -300,6 +300,7 @@ function renderCutList() {
   const list = $('#cutList');
   $('#cutCount').textContent = project.cuts.length;
   $('#mCutCount').textContent = project.cuts.length;
+  renderSampleBadges();
   if (!project.cuts.length) {
     list.innerHTML = '<div class="empty">컷이 없습니다. 위의 <b>+ 컷</b> 또는 <b>이 구도 저장</b>으로 시작하세요.</div>';
     return;
@@ -312,7 +313,7 @@ function renderCutList() {
     return `<button class="cut-card ${cut.id === selectedCutId ? 'on' : ''}" data-id="${cut.id}">
       <div class="thumb">${img}</div>
       <div class="cut-meta">
-        <div class="cut-top"><span class="clabel">${esc(cut.label)}</span><span class="cdur">${(+cut.seconds || 0).toFixed(1)}s</span></div>
+        <div class="cut-top"><span class="clabel">${esc(cut.label)}</span>${cut.sample ? '<span class="badge-sample xs">예시</span>' : ''}<span class="cdur">${(+cut.seconds || 0).toFixed(1)}s</span></div>
         <div class="ctitle">${esc(cut.title || '')}</div>
         <div class="cspec">${spec ? `${spec.shot} · ${spec.lens}mm · ${spec.camHeight.toFixed(2)}m` : ''}</div>
       </div>
@@ -321,6 +322,34 @@ function renderCutList() {
   list.querySelectorAll('[data-id]').forEach((b) => {
     b.addEventListener('click', () => selectCut(b.dataset.id));
   });
+}
+
+/* ------------------------------------------------------------- sample badge */
+const SAMPLE_NAME = 'SWITCH LIP — 27s';
+
+function renderSampleBadges() {
+  const on = project.sample === true;
+  const top = $('#sampleBadge');
+  if (top) top.hidden = !on;
+  const head = $('#sampleHead');
+  if (head) {
+    head.hidden = !on;
+    if (on) head.textContent = `예시 · ${project.name || SAMPLE_NAME}`;
+  }
+  document.title = on
+    ? `[예시] ${project.name || SAMPLE_NAME} — 2089 Storyboard Studio`
+    : `${project.name || '2089 Storyboard Studio'} — 2089 Storyboard Studio`;
+}
+
+/* renaming the built-in demo turns it into the user's own project (badge off) */
+function releaseSample() {
+  if (project.sample !== true) return;
+  project.sample = false;
+  (project.cuts || []).forEach((c) => { c.sample = false; });
+  renderSampleBadges();
+  renderCutList();
+  renderFilmstrip();
+  renderEditor();
 }
 
 function renderFilmstrip() {
@@ -349,7 +378,7 @@ function renderEditor() {
   const idx = project.cuts.indexOf(cut);
   el.innerHTML = `
     <div class="ed-head">
-      <span class="ed-label">${esc(cut.label)}</span>
+      <span class="ed-label">${esc(cut.label)}</span>${cut.sample ? '<span class="badge-sample xs">예시</span>' : ''}
       <div class="ed-tools">
         <button class="ico" data-act="up" title="위로" ${idx === 0 ? 'disabled' : ''}>↑</button>
         <button class="ico" data-act="down" title="아래로" ${idx === project.cuts.length - 1 ? 'disabled' : ''}>↓</button>
@@ -599,7 +628,7 @@ function buildPrintHtml() {
     acc += +c.seconds || 0;
     const tilt = spec ? (Math.abs(spec.tilt) < 0.5 ? 'eye' : `${spec.tilt > 0 ? '↓' : '↑'}${Math.abs(spec.tilt).toFixed(0)}°`) : '';
     return `<tr>
-      <td class="c-no"><b>${esc(c.label)}</b><span>${i + 1}</span></td>
+      <td class="c-no"><b>${esc(c.label)}</b>${c.sample ? '<em class="ps-sample-chip">예시</em>' : ''}<span>${i + 1}</span></td>
       <td class="c-img">${c.image ? `<img src="${c.image}" alt="">` : '<div class="ph">NO FRAME</div>'}</td>
       <td class="c-spec">
         ${spec ? `<b>${spec.shot}</b> ${spec.shotKo}<br>${spec.lens}mm · ${spec.camHeight.toFixed(2)}m<br>tilt ${tilt} · roll ${spec.roll.toFixed(0)}°<br>dist ${spec.dist.toFixed(2)}m` : ''}
@@ -616,12 +645,13 @@ function buildPrintHtml() {
         <h1>${esc(project.name || 'STORYBOARD')}</h1>
       </div>
       <div class="ps-right">
+        ${project.sample ? '<div class="ps-sample">예시 · 기본 탑재 샘플 (확정 정본 아님)</div>' : ''}
         <div>${cuts.length} CUTS · ${total.toFixed(1)}s · ${project.state.aspect}</div>
         <div>${new Date().toLocaleDateString('ko-KR')} · 2089 STORYBOARD STUDIO</div>
       </div>
     </header>
     <table>
-      <colgroup><col style="width:6%"><col style="width:18%"><col style="width:14%"><col><col><col style="width:8%"></colgroup>
+      <colgroup><col style="width:7.5%"><col style="width:17%"><col style="width:14%"><col><col><col style="width:8%"></colgroup>
       <thead><tr><th>#</th><th>FRAME</th><th>SHOT</th><th>SCENE / ACTION</th><th>DIALOGUE · SFX</th><th>TC</th></tr></thead>
       <tbody>${rows || '<tr><td colspan="6" class="ph">컷이 없습니다</td></tr>'}</tbody>
     </table>
@@ -634,7 +664,7 @@ function openPrint() {
   $('#printSheet').innerHTML = html;
   $('#printPreview').innerHTML = html;
   const total = project.cuts.reduce((s, c) => s + (+c.seconds || 0), 0);
-  $('#printMeta').textContent = `${project.cuts.length}컷 · ${total.toFixed(1)}s`;
+  $('#printMeta').textContent = `${project.sample ? '예시 프로젝트 · ' : ''}${project.cuts.length}컷 · ${total.toFixed(1)}s`;
   $('#printModal').hidden = false;
   document.body.classList.add('modal-open');
 }
@@ -696,6 +726,7 @@ function toast(msg) {
 
 /* ------------------------------------------------------------------ render */
 function renderAll() {
+  renderSampleBadges();
   renderCutList();
   renderFilmstrip();
   renderEditor();
@@ -871,6 +902,8 @@ function bindMain() {  $$('.viewtabs [data-view]').forEach((b) => b.addEventList
   $('#btnNew').addEventListener('click', newProject);
   $('#projectName').addEventListener('input', (e) => {
     project.name = e.target.value;
+    if (project.sample === true && project.name.trim() && project.name !== SAMPLE_NAME) releaseSample();
+    renderSampleBadges();
     scheduleSave();
   });
   $('#printModal').addEventListener('click', (e) => {

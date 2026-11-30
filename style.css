@@ -57,6 +57,8 @@ input, textarea, select { font-family: inherit; }
   letter-spacing: 0.16em;
   color: var(--tx3);
 }
+.proj-name { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 0; max-width: 480px; }
+.proj-name .proj-input { flex: 1; max-width: none; }
 .proj-input {
   flex: 1;
   min-width: 0;
@@ -71,6 +73,25 @@ input, textarea, select { font-family: inherit; }
 }
 .proj-input:hover { border-color: var(--line); }
 .proj-input:focus { outline: none; border-color: var(--line2); background: var(--panel); }
+
+/* '예시' badge — marks the built-in demo project so it never reads as the locked C1~C8 board */
+.badge-sample {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font: 700 9px/1 var(--mono);
+  letter-spacing: 0.08em;
+  color: #1a1206;
+  background: var(--accent);
+  border-radius: 4px;
+  padding: 3px 6px;
+  white-space: nowrap;
+  cursor: default;
+}
+.badge-sample.sm { font-size: 8.5px; padding: 2.5px 5px; background: rgba(232, 163, 61, 0.16); color: var(--accent); border: 1px solid rgba(232, 163, 61, 0.45); }
+.badge-sample.xs { font-size: 8px; padding: 2px 4px; background: rgba(232, 163, 61, 0.16); color: var(--accent); border: 1px solid rgba(232, 163, 61, 0.4); margin-left: 5px; margin-right: auto; }
+.cuts-head h2 .badge-sample { font-weight: 700; font-size: 8px; letter-spacing: 0.04em; padding: 2.5px 5px; overflow: hidden; text-overflow: ellipsis; max-width: 172px; }
 .top-actions { margin-left: auto; display: flex; gap: 6px; flex: none; }
 
 .btn {
@@ -548,6 +569,7 @@ input[type="range"]::-moz-range-thumb { width: 12px; height: 12px; border: 2px s
 .help-grid h3 { margin: 0 0 8px; font: 600 11px/1 var(--mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--accent); }
 .help-grid ul { margin: 0; padding-left: 16px; font-size: 12px; line-height: 1.75; color: var(--tx2); }
 .help-grid li b { color: var(--tx); }
+.help-grid .dim { color: var(--tx3); font-size: 10.5px; }
 
 /* ---------------------------------------------------------- print sheet */
 .ps-page {
@@ -564,6 +586,19 @@ input[type="range"]::-moz-range-thumb { width: 12px; height: 12px; border: 2px s
 .ps-brand { font: 700 8.5px/1 var(--mono); letter-spacing: 0.2em; color: #a8741f; margin-bottom: 5px; }
 .ps-head h1 { margin: 0; font-size: 16px; letter-spacing: -0.01em; }
 .ps-right { text-align: right; font: 9px/1.7 var(--mono); color: #666; }
+.ps-page .ps-sample { font: 700 8px/1.6 var(--mono); letter-spacing: 0.1em; color: #a8741f; text-transform: uppercase; }
+.ps-page .ps-sample-chip {
+  display: inline-block;
+  font: 700 7px/1 var(--mono);
+  font-style: normal;
+  letter-spacing: 0.06em;
+  color: #8a5d10;
+  background: #f6e6c8;
+  border: 1px solid #dcbd86;
+  border-radius: 2px;
+  padding: 1.5px 3px;
+  margin-top: 2px;
+}
 .ps-page table { width: 100%; border-collapse: collapse; table-layout: fixed; }
 .ps-page th {
   background: #141414;
