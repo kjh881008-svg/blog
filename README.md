@@ -3,10 +3,12 @@
 **THERE IS NO. 2089** 스튜디오용 3D 프리비즈 · 스토리보드 웹앱.
 브라우저에서 바로 도는 정적 사이트입니다(빌드 없음, Three.js 로컬 번들).
 
-- 라이브: https://kjh881008-svg.github.io/2089-storyboard-studio/
+- 라이브: https://kjh881008-svg.github.io/blog/
 - 사용법: 앱 우상단 `?` 버튼
 
 ![PC 화면](preview_pc.png)
+
+저장소: https://github.com/kjh881008-svg/blog (`gh-pages` 브랜치가 서빙, `main`은 동일 코드)
 
 ## 기능
 
