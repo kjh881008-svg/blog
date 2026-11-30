@@ -227,6 +227,7 @@ input[type="range"]::-moz-range-thumb { width: 12px; height: 12px; border: 2px s
 .empty { color: var(--tx3); font-size: 11.5px; padding: 8px 2px; line-height: 1.6; }
 .empty b { color: var(--tx2); }
 .tip { font-size: 10.5px; color: var(--tx3); padding: 12px 14px 0; line-height: 1.7; }
+.mobile-only { display: none; }
 
 /* ------------------------------------------------------------------ main */
 .pane.main { display: flex; flex-direction: column; min-width: 0; }
@@ -705,6 +706,7 @@ input[type="range"]::-moz-range-thumb { width: 12px; height: 12px; border: 2px s
   .film img, .film .noimg { height: 50px; }
 
   .cut-editor { max-height: 55%; }
+  .mobile-only { display: block; }
   .cut-card .thumb { width: 68px; height: 52px; }
 
   .mobile-nav {
