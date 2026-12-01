@@ -296,7 +296,7 @@ export class Stage {
     const led = new THREE.Mesh(new THREE.SphereGeometry(0.0035, 12, 10), ledMat);
     led.position.set(0.0, 0.075, 0.0212);
     g.add(led);
-    const glow = new THREE.PointLight(0xffa838, 0.30, 0.52, 2);
+    const glow = new THREE.PointLight(0xffa838, 0.18, 0.5, 1); // decay 1: a close LED no longer burns the face white
     glow.position.copy(led.position);
     g.add(glow);
     g.userData.led = led;
