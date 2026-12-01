@@ -943,31 +943,36 @@ async function seedExampleThumbs() {
   const keepCut = selectedCutId;
   const t0 = performance.now();
   let n = 0;
-  for (const cut of project.cuts) {
-    if (!cut.state) continue;
-    if (performance.now() - t0 > 20000) break;
-    n += 1;
-    $('#bootTxt').textContent = `예시 컷 준비 중 ${n} / ${total}`;
-    $('#bootBar').style.width = `${Math.round((n / total) * 100)}%`;
-    stage.state = deepClone(cut.state);
-    stage.rebuildObjects();
-    stage.applyEnvironment();
-    stage.applyCamera();
-    stage.applyLight();
-    stage.layout();
-    await new Promise((r) => setTimeout(r, 16));
-    try {
-      const shot = stage.capturePng({ width: 720 });
-      cut.image = await shrink(shot.url, 640, 0.82);
-      cut.spec = stage.getShotSpec();
-    } catch (e) { /* capture is a nicety */ }
+  try {
+    for (const cut of project.cuts) {
+      if (!cut.state) continue;
+      if (performance.now() - t0 > 20000) break;
+      n += 1;
+      $('#bootTxt').textContent = `예시 컷 준비 중 ${n} / ${total}`;
+      $('#bootBar').style.width = `${Math.round((n / total) * 100)}%`;
+      stage.state = deepClone(cut.state);
+      stage.rebuildObjects();
+      stage.applyEnvironment();
+      stage.applyCamera();
+      stage.applyLight();
+      stage.layout();
+      await new Promise((r) => setTimeout(r, 16));
+      try {
+        const shot = stage.capturePng({ width: 720 });
+        cut.image = await shrink(shot.url, 640, 0.82);
+        cut.spec = stage.getShotSpec();
+      } catch (e) { /* capture is a nicety */ }
+    }
+  } catch (e) {
+    /* a failed seed must never leave the boot overlay up */
+  } finally {
+    project.state = keepState;
+    stage.setState(project.state);
+    selectedCutId = keepCut;
+    renderAll();
+    saveProject();
+    boot.hidden = true;
   }
-  project.state = keepState;
-  stage.setState(project.state);
-  selectedCutId = keepCut;
-  renderAll();
-  saveProject();
-  boot.hidden = true;
 }
 
 if (!stored) setTimeout(seedExampleThumbs, 500);
