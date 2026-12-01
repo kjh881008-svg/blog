@@ -1,6 +1,7 @@
 /* 2089 Storyboard Studio — Three.js previz stage */
 import * as THREE from '../vendor/three.module.js';
 import { clamp, SHOT_PRESETS, SHOT_BY_CODE } from './data.js';
+import { createMannequin, applyPose } from './mannequin.js';
 
 const DEG = Math.PI / 180;
 const SENSOR_LONG = 36; // 35mm full-frame long side (mm)
@@ -15,10 +16,6 @@ export function shotFromSpan(span) {
   if (span >= 0.69) return 'MCU';
   if (span >= 0.28) return 'CU';
   return 'ECU';
-}
-
-function keyMaterial() {
-  return new THREE.MeshStandardMaterial({ color: 0xc9c3b9, roughness: 0.68, metalness: 0.04 });
 }
 
 function makeEnvironment(renderer) {
@@ -258,137 +255,14 @@ export class Stage {
   }
 
   _mannequin(obj) {
-    const root = new THREE.Group();
-    const mat = keyMaterial();
-    const dark = new THREE.MeshStandardMaterial({ color: 0x6f6a63, roughness: 0.55, metalness: 0.08 });
-    const add = (geo, m, x, y, z) => {
-      const mesh = new THREE.Mesh(geo, m || mat);
-      mesh.position.set(x, y, z);
-      mesh.castShadow = true;
-      mesh.receiveShadow = true;
-      return mesh;
-    };
-
-    const hips = add(new THREE.SphereGeometry(0.155, 24, 18), mat, 0, 0.98, 0);
-    hips.scale.set(1, 0.82, 0.78);
-    root.add(hips);
-    const torso = add(new THREE.CapsuleGeometry(0.155, 0.34, 8, 20), mat, 0, 1.24, 0);
-    torso.scale.set(1, 1, 0.74);
-    root.add(torso);
-    // neck + head
-    const neck = add(new THREE.CylinderGeometry(0.045, 0.052, 0.1, 16), mat, 0, 1.53, 0);
-    root.add(neck);
-    const head = new THREE.Group();
-    head.position.set(0, 1.63, 0);
-    const skull = add(new THREE.SphereGeometry(0.108, 26, 20), mat, 0, 0, 0);
-    skull.scale.set(0.9, 1.1, 0.95);
-    head.add(skull);
-    // face plane hint (nose ridge) so the facing direction is readable
-    const nose = add(new THREE.ConeGeometry(0.018, 0.06, 10), mat, 0, -0.01, 0.098);
-    nose.rotation.x = Math.PI / 2.1;
-    head.add(nose);
-    root.add(head);
-
-    const arm = (side) => {
-      const sh = new THREE.Group();
-      sh.position.set(side * 0.185, 1.44, 0);
-      const upper = add(new THREE.CapsuleGeometry(0.047, 0.24, 6, 14), mat, 0, -0.15, 0);
-      sh.add(upper);
-      const el = new THREE.Group();
-      el.position.set(0, -0.3, 0);
-      const elbow = add(new THREE.SphereGeometry(0.05, 14, 12), mat, 0, 0, 0);
-      el.add(elbow);
-      const fore = add(new THREE.CapsuleGeometry(0.04, 0.22, 6, 14), mat, 0, -0.14, 0);
-      el.add(fore);
-      const hand = add(new THREE.SphereGeometry(0.046, 14, 12), dark, 0, -0.29, 0);
-      hand.scale.set(0.9, 1.2, 0.7);
-      el.add(hand);
-      sh.add(el);
-      const shoulderCap = add(new THREE.SphereGeometry(0.058, 14, 12), mat, 0, 0, 0);
-      sh.add(shoulderCap);
-      root.add(sh);
-      return { sh, el };
-    };
-    const armL = arm(-1);
-    const armR = arm(1);
-
-    const leg = (side) => {
-      const hip = new THREE.Group();
-      hip.position.set(side * 0.082, 0.94, 0);
-      const thigh = add(new THREE.CapsuleGeometry(0.062, 0.34, 6, 14), mat, 0, -0.24, 0);
-      hip.add(thigh);
-      const knee = new THREE.Group();
-      knee.position.set(0, -0.5, 0);
-      const kneeBall = add(new THREE.SphereGeometry(0.062, 14, 12), mat, 0, 0, 0);
-      knee.add(kneeBall);
-      const shin = add(new THREE.CapsuleGeometry(0.05, 0.3, 6, 14), mat, 0, -0.2, 0);
-      knee.add(shin);
-      const foot = add(new THREE.BoxGeometry(0.085, 0.055, 0.21), dark, 0, -0.4, 0.045);
-      knee.add(foot);
-      hip.add(knee);
-      root.add(hip);
-      return { hip, knee };
-    };
-    const legL = leg(-1);
-    const legR = leg(1);
-
-    root.userData.joints = { head, torso, armL, armR, legL, legR };
+    const root = createMannequin();
+    root.userData.isMannequin = true;
     this._pose(root, obj.pose || 'stand');
     return root;
   }
 
   _pose(root, pose) {
-    const j = root.userData.joints;
-    const reset = () => {
-      j.head.rotation.set(0, 0, 0);
-      j.torso.rotation.set(0, 0, 0);
-      [j.armL, j.armR].forEach((a) => {
-        a.sh.rotation.set(0, 0, 0);
-        a.el.rotation.set(0, 0, 0);
-      });
-      [j.legL, j.legR].forEach((l) => {
-        l.hip.rotation.set(0, 0, 0);
-        l.knee.rotation.set(0, 0, 0);
-      });
-      root.position.y = 0;
-    };
-    reset();
-    if (pose === 'walk') {
-      j.armL.sh.rotation.x = 0.34;
-      j.armR.sh.rotation.x = -0.36;
-      j.armL.el.rotation.x = -0.24;
-      j.armR.el.rotation.x = -0.18;
-      j.legL.hip.rotation.x = -0.4;
-      j.legR.hip.rotation.x = 0.32;
-      j.legL.knee.rotation.x = 0.16;
-      j.legR.knee.rotation.x = -0.42;
-      j.torso.rotation.x = 0.05;
-      j.head.rotation.x = -0.05;
-      root.position.y = -0.02;
-    } else if (pose === 'mirror') {
-      j.armR.sh.rotation.x = -1.6;
-      j.armR.sh.rotation.z = -0.22;
-      j.armR.el.rotation.x = -1.35;
-      j.armL.sh.rotation.x = 0.1;
-      j.armL.sh.rotation.z = 0.1;
-      j.head.rotation.x = -0.16;
-      j.head.rotation.y = 0.12;
-      j.torso.rotation.y = 0.12;
-      j.legR.hip.rotation.x = -0.06;
-    } else if (pose === 'hold') {
-      j.armR.sh.rotation.x = -1.18;
-      j.armR.sh.rotation.z = -0.08;
-      j.armR.el.rotation.x = -1.05;
-      j.armL.sh.rotation.x = 0.12;
-      j.armL.sh.rotation.z = 0.13;
-      j.head.rotation.x = -0.06;
-      j.torso.rotation.y = -0.12;
-    } else {
-      j.armL.sh.rotation.z = 0.1;
-      j.armR.sh.rotation.z = -0.1;
-      j.armL.el.rotation.x = -0.08;
-      j.armR.el.rotation.x = -0.08;
-    }
+    applyPose(root, pose);
   }
 
   _device() {
@@ -422,7 +296,7 @@ export class Stage {
     const led = new THREE.Mesh(new THREE.SphereGeometry(0.0035, 12, 10), ledMat);
     led.position.set(0.0, 0.075, 0.0212);
     g.add(led);
-    const glow = new THREE.PointLight(0xffa838, 0.55, 0.9, 2);
+    const glow = new THREE.PointLight(0xffa838, 0.30, 0.52, 2);
     glow.position.copy(led.position);
     g.add(glow);
     g.userData.led = led;
