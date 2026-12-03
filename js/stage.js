@@ -5,8 +5,159 @@ import { createMannequin, applyPose } from './mannequin.js';
 
 const DEG = Math.PI / 180;
 const SENSOR_LONG = 36; // 35mm full-frame long side (mm)
+const PAPER = 0xf8f7f4; // conti paper tone used by sketch mode
 
 const SHOT_ORDER = SHOT_PRESETS.map((s) => s.code);
+
+/* --------------------------------------------------------------- sketch pass
+ * The sketch mode is a render style only: the scene is rendered with exactly the
+ * same camera, lens and object transforms into an off-screen target, then a single
+ * full-screen pass rebuilds the frame as pen-on-paper line art — paper base tone,
+ * 4-step value ladder, view-depth contour ink and cross-hatching in the shadows.
+ * Nothing in the scene graph (camera, poses, coordinates, scale) is touched, so a
+ * 3D ↔ sketch switch cannot move the frame by a single pixel.
+ */
+const SKETCH_VERT = /* glsl */ `
+  varying vec2 vUv;
+  void main() {
+    vUv = uv;
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+  }
+`;
+
+const SKETCH_FRAG = /* glsl */ `
+  precision highp float;
+
+  uniform sampler2D tDiffuse;
+  uniform sampler2D tDepth;
+  uniform vec2 uRes;
+  uniform float uNear;
+  uniform float uFar;
+  uniform float uScale;
+  uniform vec3 uPaper;
+  uniform vec3 uInk;
+  uniform float uLine;
+  uniform float uHatch;
+
+  varying vec2 vUv;
+
+  float hash12(vec2 p) {
+    vec3 p3 = fract(vec3(p.xyx) * 0.1031);
+    p3 += dot(p3, p3.yzx + 33.33);
+    return fract((p3.x + p3.y) * p3.z);
+  }
+
+  /* view-space depth of the sampled pixel; the far plane marks empty paper */
+  float viewDepth(vec2 uv) {
+    float d = texture2D(tDepth, uv).x;
+    if (d >= 0.99999) return uFar * 4.0;
+    float z = d * 2.0 - 1.0;
+    return (2.0 * uNear * uFar) / (uFar + uNear - z * (uFar - uNear));
+  }
+
+  /* one family of hand-ruled pen lines, width in device pixels.
+     Every line is nudged a little so the hatching never reads as a screen pattern. */
+  float hatchLine(vec2 p, float ang, float period, float width) {
+    float s = sin(ang);
+    float c = cos(ang);
+    float v = (p.x * s + p.y * c) / period;
+    float id = floor(v);
+    v += (hash12(vec2(id, ang * 37.0)) - 0.5) * 0.24;
+    float f = fract(v);
+    float dpx = min(f, 1.0 - f) * period;
+    float line = 1.0 - smoothstep(width * 0.35, width, dpx);
+    /* chop every rule into pencil strokes of varied length */
+    float along = (p.x * c - p.y * s) / (period * 2.6);
+    float seg = hash12(vec2(id * 1.7, floor(along) + ang * 11.0));
+    line *= step(0.34, seg);
+    return line;
+  }
+
+  /* contour mask at one radius, comparing the depth spread around the pixel.
+     Far-away geometry (the ground plane running to the horizon) fades out so the
+     frame keeps a clean conti floor line instead of a hard edge across the shot. */
+  float contour(vec2 px, float radius) {
+    vec2 o = px * radius;
+    float dc = viewDepth(vUv);
+    float d1 = viewDepth(vUv + vec2(o.x, 0.0));
+    float d2 = viewDepth(vUv - vec2(o.x, 0.0));
+    float d3 = viewDepth(vUv + vec2(0.0, o.y));
+    float d4 = viewDepth(vUv - vec2(0.0, o.y));
+    float spread = max(max(abs(d1 - dc), abs(d2 - dc)), max(abs(d3 - dc), abs(d4 - dc)));
+    float nearD = min(min(dc, d1), min(d2, min(d3, d4)));
+    float fade = 1.0 - smoothstep(14.0, 34.0, nearD);
+    return smoothstep(0.035, 0.10, spread / max(min(dc, uFar * 2.0), 0.05)) * fade;
+  }
+
+  void main() {
+    vec2 px = 1.0 / uRes;
+    vec3 src = texture2D(tDiffuse, vUv).rgb;
+    float lum = dot(src, vec3(0.2126, 0.7152, 0.0722));
+    float v = pow(max(lum, 0.0), 1.0 / 2.2);
+
+    float dc = viewDepth(vUv);
+    float isBg = step(uFar * 2.0, dc);
+
+    /* value ladder — four graphite steps on paper, with a whisper of dither so
+       the steps do not band across a smooth face */
+    v += (hash12(gl_FragCoord.xy * 0.71) - 0.5) * 0.035;
+    float tone = 0.966;
+    if (v < 0.20) tone = 0.72;
+    else if (v < 0.40) tone = 0.81;
+    else if (v < 0.60) tone = 0.88;
+    else if (v < 0.80) tone = 0.93;
+
+    vec3 col = mix(uPaper, vec3(tone), (1.0 - isBg) * 0.97);
+
+    /* shadow hatching — one direction in the mid shadows, crossed in the darks.
+       A coarse patch noise makes the strokes come and go like a hand holding a pen. */
+    float dark = clamp((0.66 - v) / 0.46, 0.0, 1.0) * (1.0 - isBg);
+    float patchN = 0.45 + 0.55 * hash12(floor(gl_FragCoord.xy / (24.0 * uScale)));
+    float a1 = smoothstep(0.06, 0.62, dark) * 0.40 * patchN;
+    float a2 = smoothstep(0.62, 1.00, dark) * 0.40 * patchN;
+    float period = 11.0 * uScale;
+    float h = max(
+      hatchLine(gl_FragCoord.xy, 0.82, period, 0.9 * uScale) * a1,
+      hatchLine(gl_FragCoord.xy, -0.62, period * 1.15, 0.9 * uScale) * a2
+    );
+    col = mix(col, uInk, h * 0.72 * uHatch);
+
+    /* the darkest masses (black product, black glass) read as a flat ink fill,
+       the way a conti fills a shadow shape solid instead of drawing a mesh */
+    float solid = smoothstep(0.82, 0.99, dark) * (1.0 - isBg);
+    col = mix(col, uInk, solid * 0.86);
+
+    /* contour ink: silhouette and overlap lines from the depth spread */
+    float e = max(contour(px, 1.05 * uScale), contour(px, 2.2 * uScale) * 0.55);
+    col = mix(col, uInk, clamp(e, 0.0, 1.0) * 0.90 * uLine);
+
+    /* paper grain */
+    col += (hash12(gl_FragCoord.xy * 0.37) - 0.5) * 0.022;
+
+    gl_FragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
+  }
+`;
+
+function makeSketchMaterial() {
+  return new THREE.ShaderMaterial({
+    uniforms: {
+      tDiffuse: { value: null },
+      tDepth: { value: null },
+      uRes: { value: new THREE.Vector2(1, 1) },
+      uNear: { value: 0.03 },
+      uFar: { value: 400 },
+      uScale: { value: 1 },
+      uPaper: { value: new THREE.Vector3(0.973, 0.965, 0.945) },
+      uInk: { value: new THREE.Vector3(0.125, 0.12, 0.11) },
+      uLine: { value: 1 },
+      uHatch: { value: 1 },
+    },
+    vertexShader: SKETCH_VERT,
+    fragmentShader: SKETCH_FRAG,
+    depthTest: false,
+    depthWrite: false,
+  });
+}
 
 export function shotFromSpan(span) {
   if (span >= 11.7) return 'ELS';
@@ -77,14 +228,17 @@ export class Stage {
     this.scene.environment = makeEnvironment(this.renderer);
     this.scene.environmentIntensity = 0.75;
 
+    /* render style — 'real' (3D previz) or 'sketch' (pen conti). Style only. */
+    this.renderMode = 'real';
+    this._buildSketchPass();
+
     this.camera = new THREE.PerspectiveCamera(40, 0.5625, 0.03, 400);
     this.camera.up.set(0, 1, 0);
 
     // ground
-    this.ground = new THREE.Mesh(
-      new THREE.PlaneGeometry(160, 160),
-      new THREE.MeshStandardMaterial({ color: 0x08080a, roughness: 0.62, metalness: 0.22 })
-    );
+    this.groundRealMat = new THREE.MeshStandardMaterial({ color: 0x08080a, roughness: 0.62, metalness: 0.22 });
+    this.groundSketchMat = new THREE.MeshLambertMaterial({ color: 0xf2efe7 });
+    this.ground = new THREE.Mesh(new THREE.PlaneGeometry(160, 160), this.groundRealMat);
     this.ground.rotation.x = -Math.PI / 2;
     this.ground.receiveShadow = true;
     this.scene.add(this.ground);
@@ -93,6 +247,12 @@ export class Stage {
     this.grid.position.y = 0.002;
     this.grid.userData.helper = true;
     this.scene.add(this.grid);
+
+    this.gridSketch = new THREE.GridHelper(40, 40, 0xd8d3c7, 0xe4e0d6);
+    this.gridSketch.position.y = 0.002;
+    this.gridSketch.userData.helper = true;
+    this.gridSketch.visible = false;
+    this.scene.add(this.gridSketch);
 
     // lights
     this.key = new THREE.DirectionalLight(0xfff2df, 3.0);
@@ -141,6 +301,81 @@ export class Stage {
     this.rafId = requestAnimationFrame(this._loop);
   }
 
+  /* ---------------------------------------------------------- sketch pass */
+  _buildSketchPass() {
+    this.sketchMat = makeSketchMaterial();
+    const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.sketchMat);
+    quad.frustumCulled = false;
+    this.sketchScene = new THREE.Scene();
+    this.sketchScene.add(quad);
+    this.sketchCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+    this.rt = null;
+    this._rtW = 0;
+    this._rtH = 0;
+    this._bufSize = new THREE.Vector2();
+  }
+
+  _ensureRenderTarget(w, h) {
+    if (!this.rt) {
+      this.rt = new THREE.WebGLRenderTarget(w, h, {
+        minFilter: THREE.LinearFilter,
+        magFilter: THREE.LinearFilter,
+        format: THREE.RGBAFormat,
+        type: THREE.UnsignedByteType,
+        depthBuffer: true,
+        stencilBuffer: false,
+        samples: 4,
+      });
+      this.rt.texture.colorSpace = THREE.NoColorSpace;
+      this.rt.depthTexture = new THREE.DepthTexture(w, h, THREE.UnsignedIntType);
+      this._rtW = w;
+      this._rtH = h;
+      return;
+    }
+    if (this._rtW === w && this._rtH === h) return;
+    this.rt.setSize(w, h);
+    if (this.rt.depthTexture) this.rt.depthTexture.dispose();
+    this.rt.depthTexture = new THREE.DepthTexture(w, h, THREE.UnsignedIntType);
+    this._rtW = w;
+    this._rtH = h;
+  }
+
+  /** Everything that actually reaches the screen goes through here. */
+  renderFrame() {
+    if (this.renderMode !== 'sketch') {
+      this.renderer.render(this.scene, this.camera);
+      return;
+    }
+    this.renderer.getDrawingBufferSize(this._bufSize);
+    const w = Math.max(2, Math.round(this._bufSize.x));
+    const h = Math.max(2, Math.round(this._bufSize.y));
+    this._ensureRenderTarget(w, h);
+    this.renderer.setRenderTarget(this.rt);
+    this.renderer.clear();
+    this.renderer.render(this.scene, this.camera);
+    this.renderer.setRenderTarget(null);
+
+    const u = this.sketchMat.uniforms;
+    u.tDiffuse.value = this.rt.texture;
+    u.tDepth.value = this.rt.depthTexture;
+    u.uRes.value.set(w, h);
+    u.uNear.value = this.camera.near;
+    u.uFar.value = this.camera.far;
+    u.uScale.value = Math.max(0.6, h / 1100);
+    this.renderer.render(this.sketchScene, this.sketchCam);
+  }
+
+  setRenderMode(mode) {
+    const next = mode === 'sketch' ? 'sketch' : 'real';
+    if (next === this.renderMode) return;
+    this.renderMode = next;
+    this.applyEnvironment();
+    this.applyLight();
+    this.drawGuides();
+    this.markDirty();
+    this.renderFrame();
+  }
+
   /* ---------------------------------------------------------------- state */
   setState(state, { rebuild = true } = {}) {
     this.state = state;
@@ -172,12 +407,19 @@ export class Stage {
 
   applyEnvironment() {
     const s = this.state;
+    const sketch = this.renderMode === 'sketch';
     const bg = new THREE.Color(s.bg || '#000000');
-    this.scene.background = bg;
-    const gcol = bg.clone().multiplyScalar(1.0).offsetHSL(0, 0, 0.018);
-    this.ground.material.color.copy(gcol);
-    this.scene.environmentIntensity = s.bg && s.bg.toLowerCase() === '#000000' ? 0.55 : 0.95;
-    this.grid.visible = !!s.showGrid;
+    this.scene.background = sketch ? new THREE.Color(PAPER) : bg;
+    if (sketch) {
+      this.ground.material = this.groundSketchMat;
+    } else {
+      this.ground.material = this.groundRealMat;
+      const gcol = bg.clone().offsetHSL(0, 0, 0.018);
+      this.groundRealMat.color.copy(gcol);
+    }
+    this.scene.environmentIntensity = sketch ? 0.7 : s.bg && s.bg.toLowerCase() === '#000000' ? 0.55 : 0.95;
+    this.grid.visible = !!s.showGrid && !sketch;
+    this.gridSketch.visible = !!s.showGrid && sketch;
     this.renderer.shadowMap.enabled = true;
   }
 
@@ -502,6 +744,7 @@ export class Stage {
       if (o && o.visible) { o.visible = false; hidden.push(o); }
     };
     hideNode(this.grid);
+    hideNode(this.gridSketch);
     hideNode(this.selHelper);
     if (this.state.hideHelpers !== false) {
       for (const obj of this.state.objects) {
@@ -516,7 +759,7 @@ export class Stage {
     const oldAspect = this.camera.aspect;
     this.camera.aspect = a;
     this.camera.updateProjectionMatrix();
-    this.renderer.render(this.scene, this.camera);
+    this.renderFrame();
     let url = this.renderer.domElement.toDataURL('image/png');
     if (this.state.guideInclude || forceGuides) {
       const c2 = document.createElement('canvas');
@@ -534,8 +777,8 @@ export class Stage {
     this.renderer.setPixelRatio(pr);
     this.renderer.setSize(size.x, size.y, false);
     hidden.forEach((o) => { o.visible = true; });
-    this.renderer.render(this.scene, this.camera);
-    return { url, width: W, height: H };
+    this.renderFrame();
+    return { url, width: W, height: H, mode: this.renderMode };
   }
 
 
@@ -543,9 +786,10 @@ export class Stage {
   _drawGuidesTo(ctx, W, H, force = false) {
     const s = this.state;
     if (!s.guides && !force) return;
+    const sketch = this.renderMode === 'sketch';
     const lw = Math.max(1, W * 0.0016);
     ctx.save();
-    ctx.strokeStyle = 'rgba(255,255,255,0.30)';
+    ctx.strokeStyle = sketch ? 'rgba(30,27,22,0.30)' : 'rgba(255,255,255,0.30)';
     ctx.lineWidth = lw;
     ctx.beginPath();
     ctx.moveTo(W / 3, 0); ctx.lineTo(W / 3, H);
@@ -555,7 +799,7 @@ export class Stage {
     ctx.stroke();
 
     // center marks
-    ctx.strokeStyle = 'rgba(232,163,61,0.75)';
+    ctx.strokeStyle = sketch ? 'rgba(176,96,20,0.80)' : 'rgba(232,163,61,0.75)';
     ctx.lineWidth = lw * 1.6;
     const cl = W * 0.035;
     ctx.beginPath();
@@ -565,7 +809,7 @@ export class Stage {
 
     // title safe 90%
     if (s.showSafe !== false) {
-      ctx.strokeStyle = 'rgba(255,255,255,0.22)';
+      ctx.strokeStyle = sketch ? 'rgba(30,27,22,0.22)' : 'rgba(255,255,255,0.22)';
       ctx.setLineDash([lw * 6, lw * 5]);
       ctx.lineWidth = lw;
       ctx.strokeRect(W * 0.05, H * 0.05, W * 0.9, H * 0.9);
@@ -575,15 +819,15 @@ export class Stage {
       const top = H * 0.1;
       const bot = H * 0.2;
       ctx.setLineDash([]);
-      ctx.fillStyle = 'rgba(0,0,0,0.34)';
+      ctx.fillStyle = sketch ? 'rgba(255,255,255,0.42)' : 'rgba(0,0,0,0.34)';
       ctx.fillRect(0, 0, W, top);
       ctx.fillRect(0, H - bot, W, bot);
-      ctx.strokeStyle = 'rgba(255,80,80,0.45)';
+      ctx.strokeStyle = sketch ? 'rgba(150,40,40,0.55)' : 'rgba(255,80,80,0.45)';
       ctx.beginPath();
       ctx.moveTo(0, top); ctx.lineTo(W, top);
       ctx.moveTo(0, H - bot); ctx.lineTo(W, H - bot);
       ctx.stroke();
-      ctx.fillStyle = 'rgba(255,255,255,0.45)';
+      ctx.fillStyle = sketch ? 'rgba(30,27,22,0.55)' : 'rgba(255,255,255,0.45)';
       ctx.font = `${Math.round(W * 0.028)}px ui-monospace, monospace`;
       ctx.textAlign = 'center';
       ctx.fillText('UI SAFE', W / 2, top - W * 0.014);
@@ -643,12 +887,12 @@ export class Stage {
     this.rafId = requestAnimationFrame(this._loop);
     if (this.dirty) {
       this.dirty = false;
-      this.renderer.render(this.scene, this.camera);
+      this.renderFrame();
     }
   }
 
   render() {
-    this.renderer.render(this.scene, this.camera);
+    this.renderFrame();
   }
 
   /* --------------------------------------------------------------- input */

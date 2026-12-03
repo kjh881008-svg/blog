@@ -359,6 +359,48 @@ input[type="range"]::-moz-range-thumb { width: 12px; height: 12px; border: 2px s
 }
 .switch input { accent-color: var(--accent); width: 13px; height: 13px; }
 
+/* ------------------------------------------------------------- render mode */
+.modeseg {
+  display: inline-flex;
+  flex: none;
+  border: 1px solid var(--line2);
+  border-radius: 6px;
+  overflow: hidden;
+  background: #0f0f13;
+}
+.modeseg button {
+  border: 0;
+  background: transparent;
+  color: var(--tx2);
+  font-family: inherit;
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  padding: 6px 11px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.12s, color 0.12s;
+}
+.modeseg button + button { border-left: 1px solid var(--line2); }
+.modeseg button:hover { color: var(--tx); }
+.modeseg button.on { background: var(--accent); color: #171007; }
+.modehint {
+  font: 10.5px/1 var(--mono);
+  color: var(--tx3);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+.viewport.sketch {
+  background: #f8f7f4;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.35), 0 24px 70px rgba(0, 0, 0, 0.6);
+}
+.viewport.sketch .vp-badge {
+  color: rgba(26, 23, 19, 0.62);
+  background: rgba(255, 255, 255, 0.6);
+}
+
 .filmstrip {
   flex: none;
   display: flex;
@@ -746,6 +788,8 @@ input[type="range"]::-moz-range-thumb { width: 12px; height: 12px; border: 2px s
 
   .shootbar { padding: 7px 9px 8px; gap: 6px; }
   .shootbar .row { gap: 6px; }
+  .modehint { display: none; }
+  .modeseg button { padding: 5px 9px; font-size: 11px; }
   .rowlabel { display: none; }
   #shotChips { flex-wrap: nowrap; overflow-x: auto; width: 100%; padding-bottom: 2px; scrollbar-width: none; }
   #shotChips::-webkit-scrollbar { display: none; }

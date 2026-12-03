@@ -15,6 +15,13 @@ export const FIXED_TAIL =
   'Replace mannequin geometry with photorealistic subjects and materials. ' +
   'Do not reframe or add objects.';
 
+/* tail used when the capture came out of sketch mode (지팀장 · 12/3 V1.2 spec) */
+export const SKETCH_TAIL =
+  'Use the supplied storyboard sketch strictly as a composition and staging reference. ' +
+  'Preserve framing, perspective, subject proportions, pose, and spatial relationships. ' +
+  'Translate all sketch elements into photorealistic subjects and materials. ' +
+  'Do not reproduce pencil strokes, hatching, arrows, panel labels, or guide lines.';
+
 export const SPEC_TITLE = 'REFERENCE SPEC — 10 POINTS (computed from the 3D previz)';
 
 const POSE_EN = {
@@ -407,7 +414,8 @@ export function shotLine(state, spec) {
 /* --------------------------------------------------------------- the prompt */
 
 export function buildPrompt(state, spec, opts = {}) {
-  const { set = true, neg = true } = opts;
+  const { set = true, neg = true, mode = 'real' } = opts;
+  const tail = mode === 'sketch' ? SKETCH_TAIL : FIXED_TAIL;
   const a = analyzeShot(state, spec);
   const info = SHOT_BY_CODE[spec.shot] || {};
   const tw = tiltWords(spec.tilt);
@@ -548,7 +556,7 @@ export function buildPrompt(state, spec, opts = {}) {
   }
   lines.push(`--ar ${spec.aspect === '9:16' ? '9:16' : '16:9'}`);
   lines.push('');
-  lines.push(FIXED_TAIL);
+  lines.push(tail);
   return lines.join('\n');
 }
 
