@@ -316,6 +316,9 @@ input[type="range"]::-moz-range-thumb { width: 12px; height: 12px; border: 2px s
 }
 #gl { display: block; width: 100%; height: 100%; }
 .guides { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.overlay { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.viewport.arrow-edit .overlay { pointer-events: auto; touch-action: none; cursor: crosshair; }
+.viewport.arrow-edit { box-shadow: 0 0 0 1px rgba(232, 163, 61, 0.7), 0 24px 70px rgba(0, 0, 0, 0.75); }
 .vp-badge {
   position: absolute;
   left: 8px;
@@ -400,6 +403,13 @@ input[type="range"]::-moz-range-thumb { width: 12px; height: 12px; border: 2px s
   color: rgba(26, 23, 19, 0.62);
   background: rgba(255, 255, 255, 0.6);
 }
+
+/* --------------------------------------------------- conti row · capture row */
+#motionChips { flex: 1; min-width: 0; }
+#motionChips .chip { padding: 4px 7px; font-size: 10.5px; white-space: nowrap; }
+#motionChips .chip.on { background: rgba(232, 163, 61, 0.16); border-color: rgba(232, 163, 61, 0.55); color: var(--accent); }
+.caprow .btn.sm { padding: 6px 10px; font-size: 11.5px; }
+.cap-hint { font: 10px/1.2 var(--mono); color: var(--tx3); }
 
 .filmstrip {
   flex: none;
@@ -592,6 +602,41 @@ input[type="range"]::-moz-range-thumb { width: 12px; height: 12px; border: 2px s
 .ed-actions { display: flex; gap: 5px; flex-wrap: wrap; margin-top: 4px; }
 .ed-spec { font: 9.5px/1.5 var(--mono); color: var(--tx3); margin-top: 8px; }
 
+/* cut editor — conti frame + arrows */
+.ed-conti {
+  border-top: 1px dashed var(--line);
+  margin: 10px 0 8px;
+  padding-top: 9px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+.ed-conti-line { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.ed-conti-lab { font: 700 9.5px/1 var(--mono); letter-spacing: 0.12em; color: var(--tx3); }
+.ed-conti-lab b { color: var(--accent); font-size: 10px; }
+.ed-sc { display: inline-flex; align-items: center; gap: 5px; font-size: 10.5px; color: var(--tx3); }
+.ed-sc input {
+  width: 54px;
+  background: #14141a;
+  border: 1px solid var(--line2);
+  border-radius: 4px;
+  color: var(--tx);
+  font: 500 10.5px/1 var(--mono);
+  padding: 4px 5px;
+}
+.ed-sc input:focus { outline: none; border-color: rgba(232, 163, 61, 0.6); }
+.mini-select {
+  flex: 1;
+  min-width: 84px;
+  background: #14141a;
+  border: 1px solid var(--line2);
+  border-radius: 4px;
+  color: var(--tx);
+  font: 500 10.5px/1.2 inherit;
+  padding: 4px 4px;
+}
+.cut-card .thumb img.sk, .film img.sk { background: #f8f7f4; }
+
 /* ----------------------------------------------------------------- modal */
 .modal {
   position: fixed;
@@ -668,6 +713,7 @@ input[type="range"]::-moz-range-thumb { width: 12px; height: 12px; border: 2px s
 .ps-page .c-no span { font: 8px/1.4 var(--mono); color: #999; }
 .ps-page .c-img { text-align: center; }
 .ps-page .c-img img { max-height: 96px; max-width: 100%; width: auto; display: inline-block; background: #000; }
+.ps-page .c-img img.sk { background: #f8f7f4; }
 .ps-page .c-img .ph {
   height: 96px;
   display: flex;
@@ -789,6 +835,10 @@ input[type="range"]::-moz-range-thumb { width: 12px; height: 12px; border: 2px s
   .shootbar { padding: 7px 9px 8px; gap: 6px; }
   .shootbar .row { gap: 6px; }
   .modehint { display: none; }
+  .cap-hint { display: none; }
+  #motionChips { flex: 1 0 100%; order: 5; overflow-x: auto; padding-bottom: 2px; scrollbar-width: none; }
+  #motionChips::-webkit-scrollbar { display: none; }
+  .caprow .btn.sm { flex: 1; padding: 7px 6px; font-size: 11.5px; }
   .modeseg button { padding: 5px 9px; font-size: 11px; }
   .rowlabel { display: none; }
   #shotChips { flex-wrap: nowrap; overflow-x: auto; width: 100%; padding-bottom: 2px; scrollbar-width: none; }
