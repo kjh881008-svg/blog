@@ -123,9 +123,11 @@ const SKETCH_FRAG = /* glsl */ `
     col = mix(col, uInk, h * 0.72 * uHatch);
 
     /* the darkest masses (black product, black glass) read as a flat ink fill,
-       the way a conti fills a shadow shape solid instead of drawing a mesh */
+       the way a conti fills a shadow shape solid instead of drawing a mesh.
+       Kept a little under full ink so a tall dark shape (mirror glass) does not
+       turn into an unreadable black slab on the sheet. */
     float solid = smoothstep(0.82, 0.99, dark) * (1.0 - isBg);
-    col = mix(col, uInk, solid * 0.86);
+    col = mix(col, uInk, solid * 0.74);
 
     /* contour ink: silhouette and overlap lines from the depth spread */
     float e = max(contour(px, 1.05 * uScale), contour(px, 2.2 * uScale) * 0.55);
@@ -369,6 +371,7 @@ export class Stage {
     const next = mode === 'sketch' ? 'sketch' : 'real';
     if (next === this.renderMode) return;
     this.renderMode = next;
+    this.rebuildObjects(); // material choice per mode — transforms and pose untouched
     this.applyEnvironment();
     this.applyLight();
     this.drawGuides();
@@ -547,7 +550,14 @@ export class Stage {
 
   _mirror() {
     const g = new THREE.Group();
-    const frameMat = new THREE.MeshStandardMaterial({ color: 0x1b1b20, roughness: 0.35, metalness: 0.9 });
+    /* on paper the glass is a mid tone with soft shading — a near-black metal
+       slab would fill a whole panel with ink and hide the silhouette */
+    const sk = this.renderMode === 'sketch';
+    const frameMat = new THREE.MeshStandardMaterial({
+      color: sk ? 0x8b877f : 0x1b1b20,
+      roughness: sk ? 0.82 : 0.35,
+      metalness: sk ? 0.05 : 0.9,
+    });
     const W = 0.82, H = 1.86, t = 0.035, d = 0.05;
     const mk = (w, h, x, y) => {
       const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), frameMat);
@@ -561,7 +571,12 @@ export class Stage {
     mk(W + t, t, 0, t / 2);
     const glass = new THREE.Mesh(
       new THREE.PlaneGeometry(W, H - t),
-      new THREE.MeshStandardMaterial({ color: 0x101116, roughness: 0.06, metalness: 1.0, envMapIntensity: 1.8 })
+      new THREE.MeshStandardMaterial({
+        color: sk ? 0xc0bbb0 : 0x101116,
+        roughness: sk ? 0.92 : 0.06,
+        metalness: sk ? 0.0 : 1.0,
+        envMapIntensity: sk ? 0.2 : 1.8,
+      })
     );
     glass.position.set(0, H / 2, 0.01);
     g.add(glass);
@@ -735,10 +750,11 @@ export class Stage {
   }
 
   /* ------------------------------------------------------------- capture */
-  capturePng({ width = 0, forceGuides = false } = {}) {
+  capturePng({ width = 0, withGuides = null } = {}) {
     const a = this.aspectValue;
     const W = width || (a >= 1 ? 1920 : 1080);
     const H = Math.round(W / a);
+    const guides = withGuides == null ? !!this.state.guideInclude : !!withGuides;
     const hidden = [];
     const hideNode = (o) => {
       if (o && o.visible) { o.visible = false; hidden.push(o); }
@@ -761,7 +777,7 @@ export class Stage {
     this.camera.updateProjectionMatrix();
     this.renderFrame();
     let url = this.renderer.domElement.toDataURL('image/png');
-    if (this.state.guideInclude || forceGuides) {
+    if (guides) {
       const c2 = document.createElement('canvas');
       c2.width = W;
       c2.height = H;
@@ -807,15 +823,15 @@ export class Stage {
     ctx.moveTo(W / 2, H / 2 - cl); ctx.lineTo(W / 2, H / 2 + cl);
     ctx.stroke();
 
-    // title safe 90%
-    if (s.showSafe !== false) {
+    // title safe 90% — suppressed while the conti frame draws its own safe zone
+    if (s.showSafe !== false && !this.suppressSafe) {
       ctx.strokeStyle = sketch ? 'rgba(30,27,22,0.22)' : 'rgba(255,255,255,0.22)';
       ctx.setLineDash([lw * 6, lw * 5]);
       ctx.lineWidth = lw;
       ctx.strokeRect(W * 0.05, H * 0.05, W * 0.9, H * 0.9);
     }
 
-    if (s.aspect === '9:16' && s.showSafe !== false) {
+    if (s.aspect === '9:16' && s.showSafe !== false && !this.suppressSafe) {
       const top = H * 0.1;
       const bot = H * 0.2;
       ctx.setLineDash([]);

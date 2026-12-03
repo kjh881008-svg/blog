@@ -135,6 +135,7 @@
         <div class="viewport" id="viewport">
           <canvas id="gl"></canvas>
           <canvas id="guides" class="guides"></canvas>
+          <canvas id="overlay" class="overlay"></canvas>
           <div class="vp-badge" id="vpBadge">9:16 · 1080×1920</div>
         </div>
       </div>
@@ -161,8 +162,21 @@
           <label class="switch"><input type="checkbox" id="cbGuides" checked /> 가이드</label>
           <label class="switch"><input type="checkbox" id="cbSafe" checked /> 세이프존</label>
           <label class="switch"><input type="checkbox" id="cbGrid" checked /> 그리드</label>
-          <label class="switch"><input type="checkbox" id="cbGuideInclude" /> 캡처에 가이드</label>
           <label class="switch"><input type="checkbox" id="cbHideHelpers" checked /> 기둥 숨김</label>
+        </div>
+        <div class="row wrap">
+          <span class="rowlabel">CONTI</span>
+          <div class="chips" id="motionChips"></div>
+          <label class="switch"><input type="checkbox" id="cbArrows" checked /> 동선</label>
+          <label class="switch" title="화면을 끌어 화살표 위치·방향·크기를 조절합니다"><input type="checkbox" id="cbArrowEdit" /> 편집</label>
+          <button class="btn ghost xs" id="btnArrowDel" disabled>선택 삭제</button>
+          <label class="switch"><input type="checkbox" id="cbPanel" checked /> 콘티 틀</label>
+        </div>
+        <div class="row wrap caprow">
+          <span class="rowlabel">CAPTURE</span>
+          <button class="btn ghost sm" id="btnAiPng" title="레터·화살표·가이드가 없는 순수 이미지 (AI 레퍼런스용)">⬇ AI용 PNG</button>
+          <button class="btn accent sm" id="btnContiPng" title="SC | PANEL 틀·동선 화살표·세이프존이 합성된 콘티 패널">⬇ 콘티 PNG</button>
+          <span class="cap-hint">AI용 = 글자·화살표 없는 순수 이미지 · 콘티 = 틀·화살표 포함</span>
         </div>
       </div>
 
@@ -277,8 +291,25 @@
         <ul>
           <li>뷰포트 위 <b>RENDER — 3D 실사 / ✏️ 스케치</b> 한 번으로 렌더 스타일만 전환합니다. 카메라·화각·좌표·포즈·스케일은 그대로입니다.</li>
           <li>스케치 = 흰 콘티 용지 위 흑백 펜 선화 + 4단 명암 + 크로스해칭.</li>
-          <li><b>이 구도 저장 · PNG</b>는 켜져 있는 모드 그대로 캡처하고, 스케치일 때 파일명에 <b>_sketch</b>가 붙습니다(AI 레퍼런스용 순수 스케치).</li>
           <li>프롬프트 맨 끝 문장도 스케치 전용 문구로 자동 전환됩니다.</li>
+        </ul>
+      </section>
+      <section>
+        <h3>콘티 틀 · 동선</h3>
+        <ul>
+          <li><b>콘티 틀</b> = 프레임 위 <b>SC 001 | PANEL 3</b> 머리띠(샷·렌즈·초수) + 외곽선 + 세이프존 점선.</li>
+          <li><b>동선</b> 칩으로 카메라·피사체 화살표를 넣습니다 — 줌인/줌아웃 · 팬 ←→ · 틸트 ↑↓ · 인물 이동(직선/곡선).</li>
+          <li><b>편집</b>을 켜면 화면을 끌어 위치, 끝점 손잡이로 방향·크기를 바꿉니다. 끄면 다시 3D 회전입니다.</li>
+          <li>화살표는 컷마다 저장되고 JSON에 함께 담깁니다. 3D 카메라·좌표에는 전혀 영향을 주지 않습니다.</li>
+          <li>컷 편집기에서 <b>SC 번호</b>와 <b>액션 메모</b> 표시를 컷별로 바꿀 수 있습니다.</li>
+        </ul>
+      </section>
+      <section>
+        <h3>캡처 2종</h3>
+        <ul>
+          <li><b>⬇ AI용 PNG</b> — 글자·화살표·가이드를 모두 뺀 순수 스케치(또는 순수 3D). 파일명 <b>_sketch.png</b> / <b>_3d.png</b>. 이미지 AI 레퍼런스용.</li>
+          <li><b>⬇ 콘티 PNG</b> — SC | PANEL 틀 + 동선 화살표 + 세이프존까지 합성한 완성 콘티 패널. 파일명 <b>_conti.png</b>. 감독·클라이언트 공유용.</li>
+          <li><b>이 구도 저장</b>은 두 장을 함께 만들어 두고, 컷 목록·A4 인쇄 표에는 콘티 패널이 들어갑니다.</li>
         </ul>
       </section>
       <section>
@@ -286,7 +317,7 @@
         <ul>
           <li>현재 샷의 영문 AI 프롬프트를 <b>10항목 표준</b>으로 실시간 생성 · 복사<br>
             <span class="dim">점유율 · 화면 위치 · 렌즈 · 거리/높이 · 방위/롤 · 방향/시선 · 키라이트 · 공간 관계 · 크롭 · 구도 고정, 맨 끝에 레퍼런스 고정 문장(3D = 3D guide / 스케치 = sketch guide)</span></li>
-          <li><b>인쇄 / PDF</b> → A4 가로 콘티 표(프레임·샷 스펙·장면·대사·TC)</li>
+          <li><b>인쇄 / PDF</b> → A4 가로 콘티 표(프레임·샷 스펙·장면·대사·TC). 저장한 컷은 콘티 패널 그대로 들어갑니다.</li>
         </ul>
       </section>
       <section>

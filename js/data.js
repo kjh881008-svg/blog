@@ -78,6 +78,7 @@ export function defaultState() {
     guideInclude: false,
     showGrid: true,
     hideHelpers: true,
+    arrows: [], // 2D motion/camera arrows — annotation only, never touches the 3D scene
     camera: defaultCamera(),
     light: defaultLight(),
     objects: defaultObjects(),
@@ -86,10 +87,11 @@ export function defaultState() {
 
 /* ------------------------------------------------------------ example project */
 
-function scene(objects, camera) {
+function scene(objects, camera, arrows = []) {
   const s = defaultState();
   s.objects = objects;
   s.camera = Object.assign(defaultCamera(), camera);
+  s.arrows = arrows;
   return s;
 }
 
@@ -113,7 +115,8 @@ export function exampleCuts() {
           { id: 'r2', type: 'mirror', x: 0.0, z: -2.4, rot: 0, scale: 1.4, y: 0, visible: true },
           { id: 'k1', type: 'pillar', x: -1.9, z: -1.3, rot: 0, scale: 1, y: 0, visible: true },
         ],
-        { lens: 85, az: 24, dist: 1.18, height: 1.02, targetY: 0.97, roll: 0 }
+        { lens: 85, az: 24, dist: 1.18, height: 1.02, targetY: 0.97, roll: 0 },
+        [{ id: 'ex1', kind: 'zoom-in', x: 0.5, y: 0.5, rot: 0, len: 0.7 }]
       ),
     },
     {
@@ -131,7 +134,8 @@ export function exampleCuts() {
           { id: 'd2', type: 'device', x: -1.35, z: -1.5, rot: 0, scale: 1.6, y: 0.9, visible: true },
           { id: 'k1', type: 'pillar', x: 1.9, z: -1.1, rot: 0, scale: 1, y: 0, visible: true },
         ],
-        { lens: 35, az: 0, dist: 4.47, height: 1.05, targetY: 1.0, roll: 0 }
+        { lens: 35, az: 0, dist: 4.47, height: 1.05, targetY: 1.0, roll: 0 },
+        [{ id: 'ex2', kind: 'move', x: 0.12, y: 0.78, rot: -4, len: 0.4 }]
       ),
     },
     {
@@ -150,7 +154,11 @@ export function exampleCuts() {
           { id: 'd1', type: 'device', x: 1.15, z: 0.1, rot: 0, scale: 1.6, y: 0.9, visible: true },
           { id: 'k1', type: 'pillar', x: -1.6, z: -0.5, rot: 0, scale: 1, y: 0, visible: true },
         ],
-        { lens: 35, az: 34, dist: 2.53, height: 1.5, targetY: 1.4, roll: 0 }
+        { lens: 35, az: 34, dist: 2.53, height: 1.5, targetY: 1.4, roll: 0 },
+        [
+          { id: 'ex3', kind: 'move-curve', x: 0.2, y: 0.66, rot: -22, len: 0.3, bend: 1 },
+          { id: 'ex4', kind: 'pan-r', x: 0.24, y: 0.2, rot: 0, len: 0.34 },
+        ]
       ),
     },
     {
@@ -201,7 +209,8 @@ export function exampleCuts() {
           { id: 'd1', type: 'device', x: 0, z: 0, rot: -8, scale: 0.95, y: 0.9, visible: true },
           { id: 'r2', type: 'mirror', x: 0.0, z: -1.7, rot: 0, scale: 1.2, y: 0, visible: true },
         ],
-        { lens: 100, az: -12, dist: 0.44, height: 1.02, targetY: 1.0, roll: 2 }
+        { lens: 100, az: -12, dist: 0.44, height: 1.02, targetY: 1.0, roll: 2 },
+        [{ id: 'ex5', kind: 'zoom-in', x: 0.5, y: 0.52, rot: 0, len: 0.74 }]
       ),
     },
   ];
@@ -212,6 +221,8 @@ export function defaultProject() {
     version: 1,
     name: 'SWITCH LIP — 27s',
     brand: 'THERE IS NO. 2089',
+    scCode: '001', // SC number printed in every conti frame header
+    ui: { panel: true, arrows: true },
     sample: true, // built-in demo project — badged as '예시' so it never reads as the locked C1~C8 board
     createdAt: new Date().toISOString(),
     cuts: exampleCuts(),
