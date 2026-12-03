@@ -68,6 +68,30 @@ const planView = new PlanView($('#planCanvas'), {
 stage.setState(project.state);
 scheduleSave(1200);
 
+/* ------------------------------------------------------------- render mode */
+/* 'real' (3D previz) or 'sketch' (pen conti). Style only — never touches the
+ * camera, lens, object coordinates, pose or scale. */
+function applyRenderMode(mode, { silent = false } = {}) {
+  const next = mode === 'sketch' ? 'sketch' : 'real';
+  project.renderMode = next;
+  stage.setRenderMode(next);
+  document.body.dataset.render = next;
+  $$('#modeSeg [data-mode]').forEach((b) => b.classList.toggle('on', b.dataset.mode === next));
+  const hint = $('#modeHint');
+  if (hint) hint.textContent = next === 'sketch'
+    ? '스케치 · 카메라·좌표 고정 · 캡처는 _sketch PNG'
+    : '실사 · 카메라·좌표 고정, 렌더 스타일만 전환';
+  $('#viewport').classList.toggle('sketch', next === 'sketch');
+  renderHud();
+  renderPromptView();
+  if (!silent) {
+    toast(next === 'sketch'
+      ? '✏️ 스케치 모드 — 카메라·구도는 그대로, 렌더 스타일만 바뀝니다'
+      : '3D 실사 모드로 돌아왔습니다');
+  }
+  scheduleSave(200);
+}
+
 /* ------------------------------------------------------------------ sidebar */
 function renderLensRow() {
   const row = $('#lensRow');
@@ -176,7 +200,9 @@ function renderHud() {
   $('#camReadout').innerHTML =
     `<b>${spec.shot}</b> ${SHOT_BY_CODE[spec.shot] ? SHOT_BY_CODE[spec.shot].ko : ''} · ` +
     `수평화각 ${spec.hFov.toFixed(1)}° / 수직 ${spec.vFov.toFixed(1)}° · 프레임 세로 ${spec.span.toFixed(2)}m`;
-  $('#vpBadge').textContent = `${spec.aspect} · ${spec.aspect === '9:16' ? '1080×1920' : '1920×1080'}`;
+  const sketch = project.renderMode === 'sketch';
+  $('#vpBadge').textContent =
+    `${spec.aspect} · ${spec.aspect === '9:16' ? '1080×1920' : '1920×1080'}${sketch ? ' · SKETCH' : ''}`;
   $$('#shotChips [data-shot]').forEach((b) => b.classList.toggle('on', b.dataset.shot === spec.shot));
   $('#vDist').value = project.state.camera.dist;
 }
@@ -531,23 +557,30 @@ async function saveCurrentView(cutId) {
     };
     project.cuts.push(cut);
   }
-  toast('구도를 캡처하는 중…');
+  toast(stage.renderMode === 'sketch' ? '스케치로 캡처하는 중…' : '구도를 캡처하는 중…');
   const shot = stage.capturePng();
   const thumb = await shrink(shot.url, 900, 0.86);
   cut.state = deepClone(project.state);
   cut.spec = stage.getShotSpec();
   cut.image = thumb;
-  fullShots.set(cut.id, shot);
+  cut.imageMode = shot.mode || stage.renderMode;
+  fullShots.set(cut.id, { ...shot, mode: cut.imageMode });
   selectedCutId = cut.id;
   lastLoadedJSON = JSON.stringify(project.state);
   renderAll(); scheduleSave(200);
-  toast(`${cut.label} 저장 완료 · ${shot.width}×${shot.height} PNG`);
+  toast(`${cut.label} 저장 완료 · ${shot.width}×${shot.height} ${cut.imageMode === 'sketch' ? '스케치 ' : ''}PNG`);
+}
+
+function cutFileName(cut) {
+  const full = fullShots.get(cut.id);
+  const mode = (full && full.mode) || cut.imageMode || 'real';
+  return `2089_${cut.label}${mode === 'sketch' ? '_sketch' : ''}.png`;
 }
 
 function downloadCutPng(cut) {
   const full = fullShots.get(cut.id);
   if (full) {
-    downloadUrl(full.url, `2089_${cut.label}.png`);
+    downloadUrl(full.url, cutFileName(cut));
     return;
   }
   if (cut.image) {
@@ -556,7 +589,7 @@ function downloadCutPng(cut) {
       const c = document.createElement('canvas');
       c.width = img.width; c.height = img.height;
       c.getContext('2d').drawImage(img, 0, 0);
-      downloadUrl(c.toDataURL('image/png'), `2089_${cut.label}.png`);
+      downloadUrl(c.toDataURL('image/png'), cutFileName(cut));
     };
     img.src = cut.image;
     return;
@@ -575,7 +608,11 @@ function downloadUrl(url, name) {
 
 /* ----------------------------------------------------------------- prompt */
 function promptOpts() {
-  return { set: $('#cbPromptSet').checked, neg: $('#cbPromptNeg').checked };
+  return {
+    set: $('#cbPromptSet').checked,
+    neg: $('#cbPromptNeg').checked,
+    mode: project.renderMode === 'sketch' ? 'sketch' : 'real',
+  };
 }
 
 let promptRaf = null;
@@ -703,6 +740,7 @@ function importJson(file) {
         project.state = deepClone(project.cuts[0].state);
       }
       stage.setState(project.state);
+      applyRenderMode(p.renderMode || 'real', { silent: true });
       $('#projectName').value = project.name || '';
       renderAll();
       saveProject();
@@ -850,6 +888,7 @@ function newProject() {
     brand: 'THERE IS NO. 2089',
     createdAt: new Date().toISOString(),
     cuts: [],
+    renderMode: stage.renderMode,
     state: defaultState(),
   };
   selectedCutId = null;
@@ -864,6 +903,7 @@ function newProject() {
 }
 
 function bindMain() {  $$('.viewtabs [data-view]').forEach((b) => b.addEventListener('click', () => setTab(b.dataset.view)));
+  $$('#modeSeg [data-mode]').forEach((b) => b.addEventListener('click', () => applyRenderMode(b.dataset.mode)));
   $$('#mobileNav [data-tab]').forEach((b) => b.addEventListener('click', () => setTab(b.dataset.tab)));
   $$('[data-add]').forEach((b) => b.addEventListener('click', () => stage.addObject(b.dataset.add)));
   $('#btnSaveCut').addEventListener('click', () => saveCurrentView(selectedCutId));
@@ -928,6 +968,7 @@ if (project.cuts[0] && project.cuts[0].state) {
 }
 renderAll();
 setView('3d');
+applyRenderMode(project.renderMode === 'sketch' ? 'sketch' : 'real', { silent: true });
 requestAnimationFrame(() => { stage.layout(); planView.resize(); });
 
 /* expose for debugging in the console */

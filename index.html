@@ -141,6 +141,14 @@
 
       <div class="shootbar">
         <div class="row">
+          <span class="rowlabel">RENDER</span>
+          <div class="modeseg" id="modeSeg" role="group" aria-label="렌더 모드">
+            <button type="button" data-mode="real" class="on" title="3D 실사 프리비즈">3D 실사</button>
+            <button type="button" data-mode="sketch" title="흑백 연필·펜 스케치 (카메라·구도 고정)">✏️ 스케치</button>
+          </div>
+          <span class="modehint" id="modeHint">실사 · 카메라·좌표 고정, 렌더 스타일만 전환</span>
+        </div>
+        <div class="row">
           <span class="rowlabel">SHOT</span>
           <div class="chips" id="shotChips"></div>
         </div>
@@ -185,7 +193,7 @@
         </div>
       </div>
       <pre class="prompt-body" id="promptBody"></pre>
-      <p class="prompt-note">Seedance · Dreamina 등 영상 툴에는 <b>정지 프레임 키프레임</b>으로, Midjourney·Flux에는 <code>--ar</code>까지 그대로 붙여 넣으세요. 맨 끝 <b>strict composition guide</b> 문장은 3D 레퍼런스를 구도 기준으로 고정하는 문장이니 지우지 마세요.</p>
+      <p class="prompt-note">Seedance · Dreamina 등 영상 툴에는 <b>정지 프레임 키프레임</b>으로, Midjourney·Flux에는 <code>--ar</code>까지 그대로 붙여 넣으세요. 맨 끝 <b>strict composition guide</b> 문장은 레퍼런스를 구도 기준으로 고정하는 문장이니 지우지 마세요. 스케치 모드에서는 스케치 전용 문장(연필선·해칭·화살표·표기 재현 금지)으로 자동 전환됩니다.</p>
     </section>
   </main>
 
@@ -265,10 +273,19 @@
         </ul>
       </section>
       <section>
+        <h3>스케치 모드</h3>
+        <ul>
+          <li>뷰포트 위 <b>RENDER — 3D 실사 / ✏️ 스케치</b> 한 번으로 렌더 스타일만 전환합니다. 카메라·화각·좌표·포즈·스케일은 그대로입니다.</li>
+          <li>스케치 = 흰 콘티 용지 위 흑백 펜 선화 + 4단 명암 + 크로스해칭.</li>
+          <li><b>이 구도 저장 · PNG</b>는 켜져 있는 모드 그대로 캡처하고, 스케치일 때 파일명에 <b>_sketch</b>가 붙습니다(AI 레퍼런스용 순수 스케치).</li>
+          <li>프롬프트 맨 끝 문장도 스케치 전용 문구로 자동 전환됩니다.</li>
+        </ul>
+      </section>
+      <section>
         <h3>프롬프트 / 인쇄</h3>
         <ul>
           <li>현재 샷의 영문 AI 프롬프트를 <b>10항목 표준</b>으로 실시간 생성 · 복사<br>
-            <span class="dim">점유율 · 화면 위치 · 렌즈 · 거리/높이 · 방위/롤 · 방향/시선 · 키라이트 · 공간 관계 · 크롭 · 구도 고정, 맨 끝에 3D 레퍼런스 고정 문장</span></li>
+            <span class="dim">점유율 · 화면 위치 · 렌즈 · 거리/높이 · 방위/롤 · 방향/시선 · 키라이트 · 공간 관계 · 크롭 · 구도 고정, 맨 끝에 레퍼런스 고정 문장(3D = 3D guide / 스케치 = sketch guide)</span></li>
           <li><b>인쇄 / PDF</b> → A4 가로 콘티 표(프레임·샷 스펙·장면·대사·TC)</li>
         </ul>
       </section>
